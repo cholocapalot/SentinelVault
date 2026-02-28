@@ -1,0 +1,39 @@
+name: SentinelWorkflow
+description: >
+  Monitors off-chain financial risk conditions and locks the vault if thresholds are breached.
+version: 1.0
+
+# Trusted source (will be CRE-controlled)
+owner: 0xYOUR_OWNER_ADDRESS_HERE
+
+triggers:
+  - type: schedule
+    cron: "*/5 * * * *"  # every 5 minutes for demo
+  - type: external
+    event: "manual_trigger"
+
+tasks:
+  - id: fetch_offchain_data
+    type: http_get
+    url: "https://api.example.com/financial_status"
+    output: risk_data
+
+  - id: evaluate_risk
+    type: conditional
+    condition: "{{ risk_data.reserve_ratio < 0.25 }}"
+    on_true:
+      - id: lock_vault
+    on_false:
+      - id: send_report
+
+  - id: lock_vault
+    type: contract_call
+    contract: "../contracts/SentinelVault.sol"
+    function: lockVault
+    args:
+      reason: "Reserve ratio breached"
+
+  - id: send_report
+    type: contract_call
+    contract: "../contracts/SentinelVault.sol"
+    function: receiveReport
